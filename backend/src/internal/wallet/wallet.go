@@ -19,6 +19,8 @@ var (
 	ErrAccountNotFound     = errors.New("account not found")
 	ErrBalanceOverflow     = errors.New("balance limit exceeded")
 	ErrInvalidAmount       = errors.New("amount must be positive")
+	ErrInsufficientFunds   = errors.New("insufficient funds")
+	ErrSameAccount         = errors.New("sender and recipient must be different accounts")
 )
 
 type Store interface {
@@ -26,6 +28,7 @@ type Store interface {
 	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
 	Deposit(ctx context.Context, accountID string, amount int64) (int64, error)
 	GetBalance(ctx context.Context, accountID string) (int64, error)
+	Transfer(ctx context.Context, fromID, toID string, amountPaise int64) error
 }
 
 type Service struct {
@@ -65,4 +68,14 @@ func (s *Service) Deposit(ctx context.Context, accountID string, amount int64) (
 
 func (s *Service) GetBalance(ctx context.Context, accountID string) (int64, error) {
 	return s.store.GetBalance(ctx, accountID)
+}
+
+func (s *Service) Transfer(ctx context.Context, fromID, toID string, amountPaise int64) error {
+	if amountPaise <= 0 {
+		return ErrInvalidAmount
+	}
+	if fromID == toID {
+		return ErrSameAccount
+	}
+	return s.store.Transfer(ctx, fromID, toID, amountPaise)
 }

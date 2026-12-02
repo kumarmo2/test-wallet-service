@@ -21,6 +21,7 @@ type AccountService interface {
 	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
 	Deposit(ctx context.Context, accountID string, amount int64) (int64, error)
 	GetBalance(ctx context.Context, accountID string) (int64, error)
+	Transfer(ctx context.Context, fromID, toID string, amountPaise int64) error
 }
 
 type WalletHandlers struct {
