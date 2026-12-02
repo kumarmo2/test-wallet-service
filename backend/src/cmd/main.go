@@ -38,14 +38,8 @@ Options:
 	}
 
 	if run {
-		if *migrate {
-			log.Fatal("--db-migrate cannot be used with run")
-		}
-		if *dbDir == "" {
-			fmt.Fprintln(os.Stderr, "--db-dir is required with run")
-			os.Exit(1)
-		}
-		panic("HTTP service not implemented yet")
+		runService(*dbDir, *migrate)
+		return
 	}
 	if !*migrate {
 		flag.Usage()
@@ -57,4 +51,15 @@ Options:
 	if err := db.Migrate(context.Background(), *dbDir); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func runService(dbDir string, migrate bool) {
+	if migrate {
+		log.Fatal("--db-migrate cannot be used with run")
+	}
+	if dbDir == "" {
+		fmt.Fprintln(os.Stderr, "--db-dir is required with run")
+		os.Exit(1)
+	}
+	panic("HTTP service not implemented yet")
 }
