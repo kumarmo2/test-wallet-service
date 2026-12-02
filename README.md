@@ -1,27 +1,76 @@
 # Wallet service
 
-## Build requirements
+## Prerequisites (once per machine)
 
-- Go 1.22 or newer.
-- A C compiler such as GCC and `CGO_ENABLED=1` for the `mattn/go-sqlite3` driver.
+Local setup has been tested on Arch Linux and Debian 13.
 
-The default build compiles the driver's bundled SQLite source. You don't need the
-`sqlite3` command or a system SQLite library. If you opt into the `libsqlite3`
-build tag, you need the system SQLite development library and headers instead.
+Install Git, Make, Go 1.22 or newer, a C compiler such as GCC, and Node.js with
+npm (Node 20.19+ on the 20.x line, or Node 22.12+).
 
-## Run the backend
-
-From the repository root:
+### Debian 13
 
 ```sh
-make migrate
-make run
+sudo apt update
+sudo apt install git build-essential golang-go nodejs npm
 ```
 
-Migration creates `backend/data/wallet.sqlite3` and is safe to rerun. To use a
-different directory, set `DB_DIR=/path/to/data` on both commands.
+### Arch Linux and Arch-based distributions
 
-Create an account from another terminal:
+```sh
+sudo pacman -Syu --needed git base-devel go nodejs npm
+```
+
+Check your installed versions with `go version`, `node --version`, and
+`npm --version` before continuing.
+
+### Windows and macOS
+
+Ask your own Agent 😀
+
+## Run locally
+
+1. **Clone the repository (first time only).**
+
+   ```sh
+   git clone https://github.com/kumarmo2/test-wallet-service.git
+   cd test-wallet-service
+   ```
+
+2. **Initialize SQLite (first time for each database directory).** From the
+   repository root, run:
+
+   ```sh
+   make migrate
+   ```
+
+   This creates `backend/data/wallet.sqlite3` if needed. It's safe to rerun and
+   won't erase existing data. If you use `DB_DIR=/path/to/data`, pass that same
+   value to both `make migrate` and `make run`.
+
+3. **Start the backend (each session).** Leave this terminal running. The API
+   listens on `127.0.0.1:18080`.
+
+   ```sh
+   make run
+   ```
+
+4. **Start the frontend (each session).** Open a second terminal, change into
+   the same repository root, and run:
+
+   ```sh
+   make run-frontend
+   ```
+
+   Make installs frontend dependencies on first run and when the dependency
+   files change. No separate `npm install` is needed.
+
+5. **Open the app.** Visit the URL Vite prints (usually
+   `http://localhost:5173`). Vite forwards `/api` requests to the backend. Press
+   `Ctrl+C` in each terminal when you're done.
+
+### Try the API directly (optional)
+
+With the backend running, create an account from another terminal:
 
 ```sh
 curl -i -X PUT http://127.0.0.1:18080/api/accounts \

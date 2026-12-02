@@ -2,7 +2,7 @@ WALLET_BIN ?= wallet
 DB_DIR ?= ./data
 
 .SILENT:
-.PHONY: build run migrate
+.PHONY: build run migrate run-frontend
 build:
 	cd backend && CGO_ENABLED=1 go build -o "$(WALLET_BIN)" ./src/cmd
 
@@ -18,3 +18,10 @@ run: build
 migrate: build
 	$(call run_wallet,--db-migrate)
 	printf '%s\n' 'Database migration complete.'
+
+frontend/node_modules/.wallet-deps-installed: frontend/package.json frontend/package-lock.json
+	cd frontend && npm ci --include=dev
+	touch "$@"
+
+run-frontend: frontend/node_modules/.wallet-deps-installed
+	cd frontend && npm run --silent dev
