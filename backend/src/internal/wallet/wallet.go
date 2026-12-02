@@ -25,6 +25,7 @@ type Store interface {
 	InsertAccount(ctx context.Context, account models.Account) error
 	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
 	Deposit(ctx context.Context, accountID string, amount int64) (int64, error)
+	GetBalance(ctx context.Context, accountID string) (int64, error)
 }
 
 type Service struct {
@@ -60,4 +61,8 @@ func (s *Service) Deposit(ctx context.Context, accountID string, amount int64) (
 		return 0, ErrInvalidAmount
 	}
 	return s.store.Deposit(ctx, accountID, amount)
+}
+
+func (s *Service) GetBalance(ctx context.Context, accountID string) (int64, error) {
+	return s.store.GetBalance(ctx, accountID)
 }

@@ -19,6 +19,6 @@ type DepositRequest struct {
 	Amount json.RawMessage `json:"amount"`
 }
 
-type DepositResponse struct {
+type BalanceResponse struct {
 	Balance json.Number `json:"balance"`
 }

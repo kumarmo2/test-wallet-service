@@ -20,6 +20,7 @@ type AccountService interface {
 	CreateAccount(ctx context.Context, name string) (string, error)
 	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
 	Deposit(ctx context.Context, accountID string, amount int64) (int64, error)
+	GetBalance(ctx context.Context, accountID string) (int64, error)
 }
 
 type WalletHandlers struct {
@@ -111,8 +112,25 @@ func (h *WalletHandlers) Deposit(w http.ResponseWriter, r *http.Request) {
 		h.logger.ErrorContext(r.Context(), "deposit failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "Could not complete the deposit.")
 	default:
-		writeJSON(w, http.StatusOK, dto.Result[dto.DepositResponse, string]{
-			OK: &dto.DepositResponse{Balance: balanceInRupees(balancePaise)},
-		})
+		writeBalance(w, balancePaise)
+	}
+}
+
+func (h *WalletHandlers) GetBalance(w http.ResponseWriter, r *http.Request) {
+	accountID, err := uuid.Parse(r.PathValue("accountId"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "Account ID must be a valid UUID.")
+		return
+	}
+
+	balancePaise, err := h.wallet.GetBalance(r.Context(), accountID.String())
+	switch {
+	case errors.Is(err, wallet.ErrAccountNotFound):
+		writeError(w, http.StatusNotFound, "Account not found.")
+	case err != nil:
+		h.logger.ErrorContext(r.Context(), "get balance failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "Could not load the balance.")
+	default:
+		writeBalance(w, balancePaise)
 	}
 }

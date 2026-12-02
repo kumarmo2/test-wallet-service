@@ -127,6 +127,18 @@ func (s *Store) Deposit(ctx context.Context, accountID string, amount int64) (in
 	return 0, wallet.ErrBalanceOverflow
 }
 
+func (s *Store) GetBalance(ctx context.Context, accountID string) (int64, error) {
+	const query = `SELECT balance FROM accounts WHERE id = ?`
+	var balance int64
+	if err := s.conn.GetContext(ctx, &balance, query, accountID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, wallet.ErrAccountNotFound
+		}
+		return 0, fmt.Errorf("get balance: %w", err)
+	}
+	return balance, nil
+}
+
 // Migrate creates the wallet database if needed and applies the schema.
 func Migrate(ctx context.Context, dir string) error {
 	path, err := databasePath(dir)

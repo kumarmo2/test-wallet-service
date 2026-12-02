@@ -90,6 +90,7 @@ func serve(dbDir string, logger *slog.Logger) error {
 	mux.HandleFunc("PUT /api/accounts", handlers.CreateAccount)
 	mux.HandleFunc("GET /api/accounts", handlers.ListAccounts)
 	mux.HandleFunc("POST /api/accounts/{accountId}/deposits", handlers.Deposit)
+	mux.HandleFunc("GET /api/accounts/{accountId}/balance", handlers.GetBalance)
 
 	server := &http.Server{
 		Addr:              "127.0.0.1:8080",
