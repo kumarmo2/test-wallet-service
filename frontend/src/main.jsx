@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import AccountSelect from './AccountSelect.jsx';
+import BalanceForm from './BalanceForm.jsx';
 import CreateAccountForm from './CreateAccountForm.jsx';
+import DepositForm from './DepositForm.jsx';
 import './styles.css';
 
 async function fetchAccounts(signal) {
@@ -13,25 +16,6 @@ async function fetchAccounts(signal) {
     throw new Error('The service returned an invalid account list.');
   }
   return body.ok;
-}
-
-function AccountSelect({ name, accountList }) {
-  const { accounts, loading, error } = accountList;
-  let placeholder = 'Select an account';
-  if (!accounts.length) {
-    if (loading) placeholder = 'Loading accounts…';
-    else if (error) placeholder = 'Account list unavailable';
-    else placeholder = 'No accounts yet';
-  }
-
-  return (
-    <select name={name} defaultValue="" required disabled={!accounts.length}>
-      <option value="">{placeholder}</option>
-      {accounts.map(({ accountId, name }) => (
-        <option key={accountId} value={accountId}>{name}</option>
-      ))}
-    </select>
-  );
 }
 
 function App() {
@@ -61,24 +45,12 @@ function App() {
     <main>
       <header>
         <h1>Wallet service</h1>
-        <p>Deposit, transfer, and balance lookup are not connected yet.</p>
+        <p>Transfer is not connected yet.</p>
         <div role="status">{accountList.error}</div>
       </header>
 
       <CreateAccountForm onCreated={() => setListVersion((version) => version + 1)} />
-
-      <form aria-labelledby="deposit-heading">
-        <h2 id="deposit-heading">Deposit</h2>
-        <label>
-          Account
-          <AccountSelect name="accountId" accountList={accountList} />
-        </label>
-        <label>
-          Amount
-          <input name="amount" type="number" min="1" step="1" required />
-        </label>
-        <button type="submit" disabled>Deposit</button>
-      </form>
+      <DepositForm accountList={accountList} />
 
       <form aria-labelledby="transfer-heading">
         <h2 id="transfer-heading">Transfer</h2>
@@ -97,14 +69,7 @@ function App() {
         <button type="submit" disabled>Transfer</button>
       </form>
 
-      <form aria-labelledby="balance-heading">
-        <h2 id="balance-heading">Check balance</h2>
-        <label>
-          Account ID
-          <input name="accountId" required />
-        </label>
-        <button type="submit" disabled>Check balance</button>
-      </form>
+      <BalanceForm accountList={accountList} />
     </main>
   );
 }
