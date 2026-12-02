@@ -2,12 +2,18 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
+	"log/slog"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/kumarmo2/test-wallet-service/backend/src/internal/db"
+	"github.com/kumarmo2/test-wallet-service/backend/src/internal/httpapi"
+	"github.com/kumarmo2/test-wallet-service/backend/src/internal/wallet"
 )
 
 func main() {
@@ -20,7 +26,7 @@ func main() {
   wallet -h | --help
 
 Commands:
-  run                   Start the HTTP service (not implemented yet)
+  run                   Start the HTTP service on 127.0.0.1:8080
 
 Options:
   --db-dir <directory>  Directory for the wallet database
@@ -61,5 +67,33 @@ func runService(dbDir string, migrate bool) {
 		fmt.Fprintln(os.Stderr, "--db-dir is required with run")
 		os.Exit(1)
 	}
-	panic("HTTP service not implemented yet")
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := serve(dbDir, logger); err != nil {
+		logger.Error("HTTP service stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func serve(dbDir string, logger *slog.Logger) error {
+	store, err := db.Open(context.Background(), dbDir)
+	if errors.Is(err, db.ErrNotInitialized) {
+		return fmt.Errorf("%w; run make migrate with the same database directory first", err)
+	}
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+
+	service := wallet.NewService(store)
+	handlers := httpapi.NewWalletHandlers(service, logger)
+	mux := http.NewServeMux()
+	mux.HandleFunc("PUT /accounts", handlers.CreateAccount)
+
+	server := &http.Server{
+		Addr:              "127.0.0.1:8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	logger.Info("starting HTTP service", "addr", server.Addr)
+	return server.ListenAndServe()
 }

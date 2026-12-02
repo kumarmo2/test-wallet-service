@@ -2,13 +2,16 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	_ "embed"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
 
+	"github.com/jmoiron/sqlx"
+	"github.com/kumarmo2/test-wallet-service/backend/src/internal/models"
+	"github.com/kumarmo2/test-wallet-service/backend/src/internal/wallet"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -18,19 +21,77 @@ import (
 //go:embed schema.sql
 var schema string
 
+var ErrNotInitialized = errors.New("wallet database is not initialized")
+
+type Store struct {
+	conn *sqlx.DB
+}
+
+// Open opens an existing wallet database without creating or migrating it.
+func Open(ctx context.Context, dir string) (*Store, error) {
+	path, err := databasePath(dir)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("%w: %s", ErrNotInitialized, path)
+	} else if err != nil {
+		return nil, fmt.Errorf("check wallet database: %w", err)
+	}
+
+	conn, err := open(path, "rw")
+	if err != nil {
+		return nil, fmt.Errorf("open wallet database: %w", err)
+	}
+
+	var initialized bool
+	const checkSchema = `SELECT EXISTS (
+		SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'accounts'
+	)`
+	if err := conn.GetContext(ctx, &initialized, checkSchema); err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("check wallet schema: %w", err)
+	}
+	if !initialized {
+		conn.Close()
+		return nil, fmt.Errorf("%w: %s", ErrNotInitialized, path)
+	}
+	return &Store{conn: conn}, nil
+}
+
+func (s *Store) Close() error {
+	return s.conn.Close()
+}
+
+func (s *Store) InsertAccount(ctx context.Context, account models.Account) error {
+	const insert = `INSERT INTO accounts (id, name, name_key)
+		VALUES (:id, :name, :name_key)
+		ON CONFLICT(name_key) DO NOTHING`
+	result, err := s.conn.NamedExecContext(ctx, insert, account)
+	if err != nil {
+		return fmt.Errorf("insert account: %w", err)
+	}
+	inserted, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get account insert result: %w", err)
+	}
+	if inserted == 0 {
+		return wallet.ErrAccountNameTaken
+	}
+	return nil
+}
+
 // Migrate creates the wallet database if needed and applies the schema.
 func Migrate(ctx context.Context, dir string) error {
-	absDir, err := filepath.Abs(dir)
+	path, err := databasePath(dir)
 	if err != nil {
-		return fmt.Errorf("resolve database directory: %w", err)
+		return err
 	}
-	if err := os.MkdirAll(absDir, 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("create database directory: %w", err)
 	}
 
-	path := filepath.Join(absDir, "wallet.sqlite3")
-	dsn := url.URL{Scheme: "file", Path: path}
-	conn, err := sql.Open("sqlite3", dsn.String())
+	conn, err := open(path, "rwc")
 	if err != nil {
 		return fmt.Errorf("open wallet database: %w", err)
 	}
@@ -40,4 +101,18 @@ func Migrate(ctx context.Context, dir string) error {
 		return fmt.Errorf("apply schema to %s: %w", path, err)
 	}
 	return nil
+}
+
+func databasePath(dir string) (string, error) {
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return "", fmt.Errorf("resolve database directory: %w", err)
+	}
+	return filepath.Join(absDir, "wallet.sqlite3"), nil
+}
+
+func open(path, mode string) (*sqlx.DB, error) {
+	params := url.Values{"mode": {mode}}
+	dsn := url.URL{Scheme: "file", Path: path, RawQuery: params.Encode()}
+	return sqlx.Open("sqlite3", dsn.String())
 }

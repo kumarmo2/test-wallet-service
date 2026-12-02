@@ -9,14 +9,22 @@ The default build compiles the driver's bundled SQLite source. You don't need th
 `sqlite3` command or a system SQLite library. If you opt into the `libsqlite3`
 build tag, you need the system SQLite development library and headers instead.
 
-## Initialize the database
+## Run the backend
 
 From the repository root:
 
 ```sh
-cd backend && CGO_ENABLED=1 go run ./src/cmd --db-dir ./data --db-migrate
+make migrate
+make run
 ```
 
-This creates `backend/data/wallet.sqlite3` and applies the schema. It is safe to
-rerun. Running the app with no arguments prints usage. The `run` command is
-reserved for starting the HTTP service and panics until the service is implemented.
+Migration creates `backend/data/wallet.sqlite3` and is safe to rerun. To use a
+different directory, set `DB_DIR=/path/to/data` on both commands.
+
+Create an account from another terminal:
+
+```sh
+curl -i -X PUT http://127.0.0.1:8080/accounts \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Alice Smith"}'
+```
