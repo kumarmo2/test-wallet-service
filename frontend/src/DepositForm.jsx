@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import AccountSelect from './AccountSelect.jsx';
+import RupeeAmount, { amountHint, serializeRupeeAmount } from './RupeeAmount.jsx';
 import { readBalanceResponse } from './balanceResponse.js';
-
-const amountPattern = '(?:[0-9]+(?:[.][0-9]{1,2})?|[.][0-9]{1,2})';
-const validAmount = new RegExp(`^${amountPattern}$`);
-const amountHint = 'Enter a positive amount in rupees with up to two decimal places.';
 
 export default function DepositForm({ accountList }) {
   const [submitting, setSubmitting] = useState(false);
@@ -17,22 +14,20 @@ export default function DepositForm({ accountList }) {
     const form = event.currentTarget;
     const accountId = form.elements.namedItem('accountId').value;
     const amountInput = form.elements.namedItem('amount');
-    const amount = amountInput.value;
     if (!accountId) return;
-    if (!validAmount.test(amount) || !/[1-9]/.test(amount)) {
+    const amount = serializeRupeeAmount(amountInput.value);
+    if (amount === null) {
       setMessage(amountHint);
       return;
     }
 
-    // Normalize inputs like .50 and 001.25 into JSON numbers without rounding.
-    const decimal = amount.replace(/^0+(?=[0-9])/, '').replace(/^[.]/, '0.');
     setSubmitting(true);
     setMessage('');
     try {
       const response = await fetch(`/api/accounts/${encodeURIComponent(accountId)}/deposits`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: `{"amount":${decimal}}`,
+        body: `{"amount":${amount}}`,
       });
       const body = await readBalanceResponse(response);
       if (!response.ok) {
@@ -59,17 +54,7 @@ export default function DepositForm({ accountList }) {
         Account
         <AccountSelect name="accountId" accountList={accountList} disabled={submitting} />
       </label>
-      <label>
-        Amount (₹)
-        <input
-          name="amount"
-          inputMode="decimal"
-          pattern={amountPattern}
-          title={amountHint}
-          required
-          readOnly={submitting}
-        />
-      </label>
+      <RupeeAmount readOnly={submitting} />
       <button type="submit" disabled={submitting || !accountList.accounts.length}>
         {submitting ? 'Depositing…' : 'Deposit'}
       </button>

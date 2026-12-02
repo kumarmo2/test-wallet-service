@@ -16,22 +16,25 @@ import (
 	"github.com/kumarmo2/test-wallet-service/backend/src/internal/wallet"
 )
 
+const listenAddr = "127.0.0.1:18080"
+
 func main() {
 	dbDir := flag.String("db-dir", "", "directory for the wallet database")
 	migrate := flag.Bool("db-migrate", false, "apply the database schema and exit")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), `Usage:
+		fmt.Fprintf(flag.CommandLine.Output(), `Usage:
   wallet run --db-dir <directory>
   wallet --db-dir <directory> --db-migrate
   wallet -h | --help
 
 Commands:
-  run                   Start the HTTP service on 127.0.0.1:8080
+  run                   Start the HTTP service on %s
 
 Options:
   --db-dir <directory>  Directory for the wallet database
   --db-migrate          Apply the database schema and exit
-  -h, --help            Show this usage message`)
+  -h, --help            Show this usage message
+`, listenAddr)
 	}
 	args := os.Args[1:]
 	run := len(args) > 0 && args[0] == "run"
@@ -94,7 +97,7 @@ func serve(dbDir string, logger *slog.Logger) error {
 	mux.HandleFunc("POST /api/transfers", handlers.Transfer)
 
 	server := &http.Server{
-		Addr:              "127.0.0.1:8080",
+		Addr:              listenAddr,
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import AccountSelect from './AccountSelect.jsx';
 import BalanceForm from './BalanceForm.jsx';
 import CreateAccountForm from './CreateAccountForm.jsx';
 import DepositForm from './DepositForm.jsx';
+import TransferForm from './TransferForm.jsx';
 import './styles.css';
 
 async function fetchAccounts(signal) {
@@ -45,30 +45,12 @@ function App() {
     <main>
       <header>
         <h1>Wallet service</h1>
-        <p>Transfer is not connected yet.</p>
         <div role="status">{accountList.error}</div>
       </header>
 
       <CreateAccountForm onCreated={() => setListVersion((version) => version + 1)} />
       <DepositForm accountList={accountList} />
-
-      <form aria-labelledby="transfer-heading">
-        <h2 id="transfer-heading">Transfer</h2>
-        <label>
-          From account
-          <AccountSelect name="fromAccountId" accountList={accountList} />
-        </label>
-        <label>
-          To account
-          <AccountSelect name="toAccountId" accountList={accountList} />
-        </label>
-        <label>
-          Amount
-          <input name="amount" type="number" min="1" step="1" required />
-        </label>
-        <button type="submit" disabled>Transfer</button>
-      </form>
-
+      <TransferForm accountList={accountList} />
       <BalanceForm accountList={accountList} />
     </main>
   );
