@@ -2,8 +2,6 @@
 
 ## Prerequisites (once per machine)
 
-Local setup has been tested on Arch Linux and Debian 13.
-
 Install Git, Make, Go 1.22 or newer, a C compiler such as GCC, and Node.js with
 npm (Node 20.19+ on the 20.x line, or Node 22.12+).
 
@@ -28,6 +26,9 @@ Check your installed versions with `go version`, `node --version`, and
 Ask your own Agent 😀
 
 ## Run locally
+
+> [!NOTE]
+> Local setup was tested on **Arch Linux only**.
 
 1. **Clone the repository (first time only).**
 
