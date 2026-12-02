@@ -1,0 +1,32 @@
+body {
+  margin: 1rem;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 24rem;
+  margin-inline: auto;
+}
+
+form {
+  margin-block: 1.5rem;
+}
+
+h2 {
+  margin-bottom: 0.5rem;
+}
+
+label {
+  display: block;
+  margin-block: 0.5rem;
+}
+
+input, select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+input, select, button {
+  font: inherit;
+}
