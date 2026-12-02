@@ -1,5 +1,8 @@
 # Wallet service
 
+> [!TIP]
+> 🚀 **[Try the live Wallet demo →](https://wallet.kumarmo2.dev/)**
+
 ## Prerequisites (once per machine)
 
 Install Git, Make, Go 1.22 or newer, a C compiler such as GCC, and Node.js with
