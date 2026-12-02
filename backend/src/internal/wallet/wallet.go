@@ -20,6 +20,7 @@ var (
 
 type Store interface {
 	InsertAccount(ctx context.Context, account models.Account) error
+	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
 }
 
 type Service struct {
@@ -44,4 +45,8 @@ func (s *Service) CreateAccount(ctx context.Context, name string) (string, error
 		return "", err
 	}
 	return account.ID, nil
+}
+
+func (s *Service) ListAccounts(ctx context.Context) ([]models.AccountSummary, error) {
+	return s.store.ListAccounts(ctx)
 }

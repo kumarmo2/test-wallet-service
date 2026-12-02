@@ -7,3 +7,8 @@ type CreateAccountRequest struct {
 type CreateAccountResponse struct {
 	AccountID string `json:"accountId"`
 }
+
+type AccountSummary struct {
+	AccountID string `json:"accountId"`
+	Name      string `json:"name"`
+}

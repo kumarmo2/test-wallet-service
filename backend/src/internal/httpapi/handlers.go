@@ -10,19 +10,21 @@ import (
 	"strings"
 
 	"github.com/kumarmo2/test-wallet-service/backend/src/internal/dto"
+	"github.com/kumarmo2/test-wallet-service/backend/src/internal/models"
 	"github.com/kumarmo2/test-wallet-service/backend/src/internal/wallet"
 )
 
-type AccountCreator interface {
+type AccountService interface {
 	CreateAccount(ctx context.Context, name string) (string, error)
+	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
 }
 
 type WalletHandlers struct {
-	wallet AccountCreator
+	wallet AccountService
 	logger *slog.Logger
 }
 
-func NewWalletHandlers(wallet AccountCreator, logger *slog.Logger) *WalletHandlers {
+func NewWalletHandlers(wallet AccountService, logger *slog.Logger) *WalletHandlers {
 	return &WalletHandlers{wallet: wallet, logger: logger}
 }
 
@@ -55,4 +57,19 @@ func (h *WalletHandlers) CreateAccount(w http.ResponseWriter, r *http.Request) {
 			OK: &dto.CreateAccountResponse{AccountID: id},
 		})
 	}
+}
+
+func (h *WalletHandlers) ListAccounts(w http.ResponseWriter, r *http.Request) {
+	accounts, err := h.wallet.ListAccounts(r.Context())
+	if err != nil {
+		h.logger.ErrorContext(r.Context(), "list accounts failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "Could not load accounts.")
+		return
+	}
+
+	summaries := make([]dto.AccountSummary, len(accounts))
+	for i, account := range accounts {
+		summaries[i] = dto.AccountSummary{AccountID: account.ID, Name: account.Name}
+	}
+	writeJSON(w, http.StatusOK, dto.Result[[]dto.AccountSummary, string]{OK: &summaries})
 }

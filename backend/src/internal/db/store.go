@@ -92,6 +92,15 @@ func (s *Store) InsertAccount(ctx context.Context, account models.Account) error
 	return wallet.ErrAccountLimitReached
 }
 
+func (s *Store) ListAccounts(ctx context.Context) ([]models.AccountSummary, error) {
+	const query = `SELECT id, name FROM accounts ORDER BY name_key`
+	var accounts []models.AccountSummary
+	if err := s.conn.SelectContext(ctx, &accounts, query); err != nil {
+		return nil, fmt.Errorf("list accounts: %w", err)
+	}
+	return accounts, nil
+}
+
 // Migrate creates the wallet database if needed and applies the schema.
 func Migrate(ctx context.Context, dir string) error {
 	path, err := databasePath(dir)
