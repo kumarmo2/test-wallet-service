@@ -16,11 +16,15 @@ const MaxAccounts = 10
 var (
 	ErrAccountNameTaken    = errors.New("an account with that name already exists")
 	ErrAccountLimitReached = errors.New("account limit reached")
+	ErrAccountNotFound     = errors.New("account not found")
+	ErrBalanceOverflow     = errors.New("balance limit exceeded")
+	ErrInvalidAmount       = errors.New("amount must be positive")
 )
 
 type Store interface {
 	InsertAccount(ctx context.Context, account models.Account) error
 	ListAccounts(ctx context.Context) ([]models.AccountSummary, error)
+	Deposit(ctx context.Context, accountID string, amount int64) (int64, error)
 }
 
 type Service struct {
@@ -49,4 +53,11 @@ func (s *Service) CreateAccount(ctx context.Context, name string) (string, error
 
 func (s *Service) ListAccounts(ctx context.Context) ([]models.AccountSummary, error) {
 	return s.store.ListAccounts(ctx)
+}
+
+func (s *Service) Deposit(ctx context.Context, accountID string, amount int64) (int64, error) {
+	if amount <= 0 {
+		return 0, ErrInvalidAmount
+	}
+	return s.store.Deposit(ctx, accountID, amount)
 }

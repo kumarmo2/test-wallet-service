@@ -2,9 +2,11 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -99,6 +101,30 @@ func (s *Store) ListAccounts(ctx context.Context) ([]models.AccountSummary, erro
 		return nil, fmt.Errorf("list accounts: %w", err)
 	}
 	return accounts, nil
+}
+
+func (s *Store) Deposit(ctx context.Context, accountID string, amount int64) (int64, error) {
+	const update = `UPDATE accounts SET balance = balance + ?
+		WHERE id = ? AND balance <= ?
+		RETURNING balance`
+	var balance int64
+	err := s.conn.GetContext(ctx, &balance, update, amount, accountID, math.MaxInt64-amount)
+	if err == nil {
+		return balance, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return 0, fmt.Errorf("deposit: %w", err)
+	}
+
+	var exists bool
+	const checkAccount = `SELECT EXISTS (SELECT 1 FROM accounts WHERE id = ?)`
+	if err := s.conn.GetContext(ctx, &exists, checkAccount, accountID); err != nil {
+		return 0, fmt.Errorf("check deposit account: %w", err)
+	}
+	if !exists {
+		return 0, wallet.ErrAccountNotFound
+	}
+	return 0, wallet.ErrBalanceOverflow
 }
 
 // Migrate creates the wallet database if needed and applies the schema.
