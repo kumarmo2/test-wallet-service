@@ -11,7 +11,12 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-var ErrAccountNameTaken = errors.New("an account with that name already exists")
+const MaxAccounts = 10
+
+var (
+	ErrAccountNameTaken    = errors.New("an account with that name already exists")
+	ErrAccountLimitReached = errors.New("account limit reached")
+)
 
 type Store interface {
 	InsertAccount(ctx context.Context, account models.Account) error

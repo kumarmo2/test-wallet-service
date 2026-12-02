@@ -87,7 +87,7 @@ func serve(dbDir string, logger *slog.Logger) error {
 	service := wallet.NewService(store)
 	handlers := httpapi.NewWalletHandlers(service, logger)
 	mux := http.NewServeMux()
-	mux.HandleFunc("PUT /accounts", handlers.CreateAccount)
+	mux.HandleFunc("PUT /api/accounts", handlers.CreateAccount)
 
 	server := &http.Server{
 		Addr:              "127.0.0.1:8080",

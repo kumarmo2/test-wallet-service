@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -44,6 +45,8 @@ func (h *WalletHandlers) CreateAccount(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, wallet.ErrAccountNameTaken):
 		writeError(w, http.StatusConflict, "An account with that name already exists.")
+	case errors.Is(err, wallet.ErrAccountLimitReached):
+		writeError(w, http.StatusConflict, fmt.Sprintf("This wallet service allows at most %d accounts.", wallet.MaxAccounts))
 	case err != nil:
 		h.logger.ErrorContext(r.Context(), "create account failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "Could not create the account.")

@@ -64,10 +64,12 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) InsertAccount(ctx context.Context, account models.Account) error {
+	// Keep the capacity check in the write so concurrent requests can't exceed the limit.
 	const insert = `INSERT INTO accounts (id, name, name_key)
-		VALUES (:id, :name, :name_key)
+		SELECT ?, ?, ?
+		WHERE (SELECT COUNT(*) FROM accounts) < ?
 		ON CONFLICT(name_key) DO NOTHING`
-	result, err := s.conn.NamedExecContext(ctx, insert, account)
+	result, err := s.conn.ExecContext(ctx, insert, account.ID, account.Name, account.NameKey, wallet.MaxAccounts)
 	if err != nil {
 		return fmt.Errorf("insert account: %w", err)
 	}
@@ -75,10 +77,19 @@ func (s *Store) InsertAccount(ctx context.Context, account models.Account) error
 	if err != nil {
 		return fmt.Errorf("get account insert result: %w", err)
 	}
-	if inserted == 0 {
+	if inserted > 0 {
+		return nil
+	}
+
+	var nameTaken bool
+	const checkName = `SELECT EXISTS (SELECT 1 FROM accounts WHERE name_key = ?)`
+	if err := s.conn.GetContext(ctx, &nameTaken, checkName, account.NameKey); err != nil {
+		return fmt.Errorf("check why account insert was refused: %w", err)
+	}
+	if nameTaken {
 		return wallet.ErrAccountNameTaken
 	}
-	return nil
+	return wallet.ErrAccountLimitReached
 }
 
 // Migrate creates the wallet database if needed and applies the schema.

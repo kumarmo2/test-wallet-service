@@ -24,7 +24,7 @@ different directory, set `DB_DIR=/path/to/data` on both commands.
 Create an account from another terminal:
 
 ```sh
-curl -i -X PUT http://127.0.0.1:8080/accounts \
+curl -i -X PUT http://127.0.0.1:8080/api/accounts \
   -H 'Content-Type: application/json' \
   -d '{"name":"Alice Smith"}'
 ```
