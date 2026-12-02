@@ -1,0 +1,11 @@
+[Unit]
+Description=Wallet Go API
+
+[Service]
+Type=exec
+ExecStart="%h/.local/bin/wallet" run --db-dir "%h/.local/state/wallet"
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=default.target

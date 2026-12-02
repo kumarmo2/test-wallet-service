@@ -1,0 +1,9 @@
+name: wallet
+
+services:
+  frontend:
+    image: wallet-frontend:local
+    pull_policy: never
+    ports:
+      - "127.0.0.1:9999:9999"
+    restart: unless-stopped

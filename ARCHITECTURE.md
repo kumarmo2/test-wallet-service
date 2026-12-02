@@ -18,4 +18,4 @@ flowchart TD
 2. When the user creates an account, deposits, transfers, or checks a balance, React calls a relative `/api/…` URL on the same origin. Caddy routes that request directly to Go without stripping `/api`. Nginx is not in the API request path, and no CORS configuration is needed.
 3. The Go service reads and writes `wallet.sqlite3` in the configured database directory on the host. The database is a persistent file, not a separate server or part of the frontend container. API responses return through Caddy to the browser.
 
-See [production frontend setup](frontend/README.md) for the Docker and Caddy configuration.
+See [production deployment](deployment.md) for the build script, systemd units, and Docker Compose setup.

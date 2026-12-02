@@ -78,3 +78,5 @@ curl -i -X PUT http://127.0.0.1:18080/api/accounts \
   -H 'Content-Type: application/json' \
   -d '{"name":"Alice Smith"}'
 ```
+
+For deployment, see [deployment.md](deployment.md).
